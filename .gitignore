@@ -1,0 +1,36 @@
+# =====================================================================
+# Unreal Engine .gitignore for ConnectFour-Standalone-Game
+# =====================================================================
+
+# --- UE generated build / cache / output -----------------------------
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Build/Windows/FileOpenOrder/
+
+# Packaged standalone build output
+Packaged/
+
+# --- IDE / toolchain -------------------------------------------------
+.vs/
+.vscode/
+.idea/
+*.sln
+*.suo
+*.sdf
+*.opensdf
+*.opendb
+*.VC.db
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+
+# --- Misc ------------------------------------------------------------
+*.log
+*.pdb
+*.tmp
+
+# --- macOS / Linux noise ---------------------------------------------
+.DS_Store
+Thumbs.db
