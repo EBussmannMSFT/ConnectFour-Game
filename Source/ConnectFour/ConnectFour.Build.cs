@@ -16,7 +16,12 @@ public class ConnectFour : ModuleRules
 
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
-			"RenderCore"
+			"RenderCore",
+			// PlayFab integration (Milestone 1+): pure C++ Client API surface.
+			// PlayFabCpp transitively pulls in PlayFabCommon (runtime settings),
+			// HTTP, Json and JsonUtilities — no need to list them explicitly.
+			"PlayFabCpp",
+			"PlayFabCommon"
 		});
 	}
 }
