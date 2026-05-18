@@ -31,9 +31,9 @@ void AConnectFourPlayerController::BeginPlay()
 	if (UGameUserSettings* Settings = GEngine ? GEngine->GetGameUserSettings() : nullptr)
 	{
 		Settings->SetFullscreenMode(EWindowMode::Windowed);
-		Settings->SetScreenResolution(FIntPoint(1280, 720));
+		Settings->SetScreenResolution(FIntPoint(800, 600));
 		Settings->ApplyResolutionSettings(false);
-		UE_LOG(LogConnectFour, Log, TEXT("Forced windowed 1280x720"));
+		UE_LOG(LogConnectFour, Log, TEXT("Forced windowed 800x600"));
 	}
 
 	UE_LOG(LogConnectFour, Log, TEXT("ConnectFour PlayerController BeginPlay: input ready"));
@@ -57,25 +57,39 @@ void AConnectFourPlayerController::SetupInputComponent()
 
 void AConnectFourPlayerController::HandleClick()
 {
+	UWorld* World = GetWorld();
+	AConnectFourGameModeBase* GM = World ? Cast<AConnectFourGameModeBase>(World->GetAuthGameMode()) : nullptr;
 	const AConnectFourHUD* BoardHUD = Cast<AConnectFourHUD>(GetHUD());
-	const int32 Col = BoardHUD ? BoardHUD->LastHoveredColumn : -1;
-	UE_LOG(LogConnectFour, Log, TEXT("HandleClick fired. Column=%d"), Col);
+	if (!GM || !BoardHUD)
+	{
+		UE_LOG(LogConnectFour, Warning, TEXT("HandleClick: GameMode or HUD missing"));
+		return;
+	}
+
+	// Buttons take priority over board clicks.
+	const EConnectFourButton HoveredBtn = BoardHUD->LastHoveredButton;
+	if (HoveredBtn != EConnectFourButton::None)
+	{
+		UE_LOG(LogConnectFour, Log, TEXT("Button clicked: %d"), (int32)HoveredBtn);
+		switch (HoveredBtn)
+		{
+		case EConnectFourButton::FindMatch:    GM->OnFindMatchClicked();    break;
+		case EConnectFourButton::CancelSearch: GM->OnCancelSearchClicked(); break;
+		case EConnectFourButton::StartGame:    GM->OnStartGameClicked();    break;
+		case EConnectFourButton::BackToMenu:   GM->OnBackToMenuClicked();   break;
+		default: break;
+		}
+		return;
+	}
+
+	// Otherwise route to board (only valid while Phase == Playing — gated inside TryDropAtColumn).
+	const int32 Col = BoardHUD->LastHoveredColumn;
 	if (Col < 0)
 	{
 		return;
 	}
-	if (UWorld* World = GetWorld())
-	{
-		if (AConnectFourGameModeBase* GM = Cast<AConnectFourGameModeBase>(World->GetAuthGameMode()))
-		{
-			const bool bDropped = GM->TryDropAtColumn(Col);
-			UE_LOG(LogConnectFour, Log, TEXT("DropPiece column=%d -> %s"), Col, bDropped ? TEXT("ok") : TEXT("rejected"));
-		}
-		else
-		{
-			UE_LOG(LogConnectFour, Warning, TEXT("HandleClick: GameMode is not AConnectFourGameModeBase!"));
-		}
-	}
+	const bool bDropped = GM->TryDropAtColumn(Col);
+	UE_LOG(LogConnectFour, Log, TEXT("DropPiece column=%d -> %s"), Col, bDropped ? TEXT("ok") : TEXT("rejected"));
 }
 
 void AConnectFourPlayerController::HandleRestart()
@@ -85,7 +99,11 @@ void AConnectFourPlayerController::HandleRestart()
 	{
 		if (AConnectFourGameModeBase* GM = Cast<AConnectFourGameModeBase>(World->GetAuthGameMode()))
 		{
-			GM->ResetGame();
+			// R only does something in GameOver — acts as the keyboard shortcut for "Back to Menu".
+			if (GM->GetPhase() == EConnectFourPhase::GameOver)
+			{
+				GM->OnBackToMenuClicked();
+			}
 		}
 	}
 }
